@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía de Ejercicios y Rutinas con IA</title>
+    <!-- Carga de Tailwind CSS para estilos modernos y responsivos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Configuración global de fuentes */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+        }
+        /* Estilos personalizados para el markdown generado por la IA */
+        #workout-output h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            color: #4f46e5; /* Indigo-600 */
+        }
+        #workout-output ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            padding-left: 0.5rem;
+            margin-top: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        #workout-output li {
+            margin-bottom: 0.3rem;
+            color: #374151; /* Gray-700 */
+        }
+        #workout-output strong {
+            font-weight: 700;
+            color: #1f2937; /* Gray-800 */
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        
+        <!-- HEADER Y TÍTULO -->
+        <header class="text-center mb-10 bg-white p-6 rounded-2xl shadow-lg">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Tu Asistente de Rutinas de Fitness 🏋️</h1>
+            <p class="text-lg text-gray-600">Guías visuales y un entrenador personal con IA.</p>
+        </header>
+
+        <!-- SECCIÓN DE ASISTENTE DE IA -->
+        <section class="mb-12 bg-white p-6 rounded-2xl shadow-lg border-t-4 border-indigo-600">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                Generador de Rutinas con IA
+            </h2>
+            <div class="space-y-4">
+                <input type="text" id="user-prompt" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 shadow-inner" placeholder='Escribe tu solicitud (ej: "Rutina de empuje, 4 ejercicios")'>
+                <button id="generate-button" class="w-full bg-indigo-600 text-white py-3 px-4 rounded-xl font-semibold hover:bg-indigo-700 transition duration-200 shadow-lg">
+                    Crear Rutina
+                </button>
+            </div>
+            
+            <!-- INDICADOR DE CARGA -->
+            <div id="loading-indicator" class="hidden text-center mt-4">
+                <div class="animate-spin inline-block w-6 h-6 border-[3px] border-current border-t-transparent text-indigo-600 rounded-full" role="status">
+                    <span class="!absolute !-m-px !h-px !w-px !overflow-hidden !whitespace-nowrap !border-0 !p-0 ![clip:rect(0,0,0,0)]">Cargando...</span>
+                </div>
+                <p class="text-gray-500 mt-2">Generando tu plan de entrenamiento...</p>
+            </div>
+
+            <!-- RESULTADO DE LA RUTINA -->
+            <div id="workout-output" class="mt-6 p-5 bg-indigo-50 border border-indigo-200 rounded-xl shadow-inner min-h-[100px]">
+                <p class="text-gray-500">Aquí aparecerá tu rutina generada por la IA.</p>
+            </div>
+        </section>
+
+        <!-- SECCIÓN DE TARJETAS DE EJERCICIO -->
+        <section>
+            <h2 class="text-3xl font-bold text-gray-800 mb-6">Guía de Ejercicios Disponibles</h2>
+            <div id="exercise-cards-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <!-- Las tarjetas se insertarán aquí mediante JavaScript -->
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // --- CÓDIGO JAVASCRIPT ---
+        // Se ha copiado el script que tenías seleccionado en el Canvas
+
+        // --- CONFIGURACIÓN DE LA API DE GEMINI ---
+        const apiKey = ""; 
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        
+        // --- DEFINICIÓN DE DATOS DE EJERCICIOS ---
+        const exercises = [
+            {
+                name: "Press de Banca",
+                muscleGroup: "Pectorales, Tríceps, Deltoides Anterior",
+                description: "Acostarse en un banco plano. Agarrar la barra con ambas manos separadas al ancho de los hombros. Bajar la barra de forma controlada hasta tener contacto ligero con el pecho. Empujar la barra hacia arriba, extendiendo completamente los brazos.",
+                imageUrl: "https://www.sportsplanetmag.com/public/article/atl_m_20220511004344_755.jpg" 
+            },
+            {
+                name: "Aperturas con Mancuerna",
+                muscleGroup: "Pectorales",
+                description: "Acostarse en un banco. Sostener una mancuerna en cada mano con los brazos extendidos sobre el pecho. Bajar los brazos lateralmente con una ligera flexión en el codo, sintiendo el estiramiento en el pecho. Regresar a la posición inicial.",
+                imageUrl: "https://tse2.mm.bing.net/th/id/OIP.UXtyzFesi49pYGCEai7MNAHaEL?w=737&h=416&rs=1&pid=ImgDetMain&o=7&rm=3"
+            },
+            {
+                name: "Remo con Barra",
+                muscleGroup: "Espalda (Dorsales) y Bíceps",
+                description: "Adoptar una posición de pie con el torso inclinado hacia adelante, manteniendo la espalda recta. Sostener la barra con agarre pronado. Tirar de la barra hacia el abdomen, apretando los omóplatos. Bajar la barra lentamente.",
+                imageUrl: "https://tse1.mm.bing.net/th/id/OIP._qPgrC3y272JkM-VlaLeAAAAAA?rs=1&pid=ImgDetMain&o=7&rm=3"
+            },
+            {
+                name: "Jalón al Pecho",
+                muscleGroup: "Espalda (Dorsales)",
+                description: "Sentarse en la máquina de jalón. Agarrar la barra con las manos más anchas que los hombros. Tirar de la barra hacia el pecho superior, concentrando la fuerza en los músculos de la espalda. Regresar de forma controlada.",
+                imageUrl: "https://eresfitness.com/wp-content/uploads/2020/02/01971105-Cable-Pulldown-pro-lat-bar_Back_max-768x598.png"
+            },
+            {
+                name: "Peso Muerto",
+                muscleGroup: "Espalda Baja, Glúteos, Isquiotibiales",
+                description: "Adoptar una posición de pie frente a una barra en el suelo. Mantener la espalda recta y el pecho erguido. Levantar la barra extendiendo las caderas y las rodillas simultáneamente. Bajar la barra de forma controlada.",
+                imageUrl: "https://atopedegym.com/wp-content/uploads/2024/01/peso-muerto-rumano-como-se-hace-768x516.jpg"
+            },
+            {
+                name: "Hip Thrust",
+                muscleGroup: "Glúteos y Femorales",
+                description: "Sentarse en el suelo con la parte superior de la espalda apoyada en un banco. Colocar una barra sobre las caderas. Empujar las caderas hacia arriba hasta que el cuerpo forme una línea recta desde los hombros hasta las rodillas. Contraer los glúteos en la parte superior.",
+                imageUrl: "https://doriangym.es/wp-content/uploads/2022/10/como-se-hace-hip-thrust.jpg"
+            },
+            {
+                name: "Press Militar",
+                muscleGroup: "Hombros (Deltoides) y Tríceps",
+                description: "Adoptar una posición de pie o sentado. Sujetar una barra o mancuernas a la altura de los hombros. Empujar el peso verticalmente sobre la cabeza hasta que los brazos estén completamente extendidos. Bajar lentamente.",
+                imageUrl: "https://www.meanmuscles.com/develop/wp-content/uploads/2018/04/d8.png"
+            },
+            {
+                name: "Elevaciones Laterales de Hombro",
+                muscleGroup: "Hombros (Deltoides Medial)",
+                description: "Adoptar una posición de pie. Sostener una mancuerna en cada mano a los lados. Levantar los brazos lateralmente hasta que estén paralelos al suelo, manteniendo una ligera flexión en el codo. Bajar de forma controlada.",
+                imageUrl: "https://alvarobuenoworkout.com/wp-content/uploads/2024/12/Elevaciones-laterales.jpg"
+            },
+            {
+                name: "Curl de Bíceps",
+                muscleGroup: "Bíceps",
+                description: "Adoptar una posición de pie. Sostener mancuernas con las palmas hacia adelante. Flexionar los codos para levantar las mancuernas hacia los hombros, contrayendo el bíceps. Bajar lentamente hasta la extensión completa.",
+                imageUrl: "https://www.inspireusafoundation.org/wp-content/uploads/2023/04/dumbbell-curl-benefits.png"
+            },
+            {
+                name: "Extensión de Tríceps",
+                muscleGroup: "Tríceps",
+                description: "Adoptar una posición de pie o sentado. Sostener una mancuerna o barra sobre la cabeza con los brazos extendidos. Bajar lentamente el peso detrás de la cabeza doblando los codos. Extender los brazos para volver a la posición inicial.",
+                imageUrl: "https://fitwill.app/api/image/1605?p=1&w=1920&h=1080"
+            },
+            {
+                name: "Crunches",
+                muscleGroup: "Abdominales",
+                description: "Acostarse boca arriba con las rodillas dobladas y los pies en el suelo. Colocar las manos detrás de la cabeza o cruzadas sobre el pecho. Contraer los abdominales para levantar los omóplatos del suelo. Regresar lentamente.",
+                imageUrl: "https://muscu-street-et-crossfit.fr/wp-content/uploads/2021/10/Muscles-Crunch.001-480x270.jpeg"
+            }
+        ];
+
+        // --- FUNCIONES DE LA APLICACIÓN ---
+
+        /**
+         * Llama a la API de Gemini para generar una rutina de entrenamiento.
+         * @param {string} userPrompt - La solicitud del usuario.
+         * @param {number} attempt - El intento actual para el backoff exponencial.
+         */
+        const callGeminiAPI = async (userPrompt, attempt = 1) => {
+            const maxAttempts = 5;
+            const outputElement = document.getElementById('workout-output');
+            const exerciseList = exercises.map(e => `- ${e.name} (${e.muscleGroup})`).join('\n');
+
+            // Instrucción detallada para el modelo
+            const systemPrompt = `Eres un entrenador personal certificado y experto en español. Tu tarea es generar una rutina de entrenamiento basada en la solicitud del usuario, utilizando EXCLUSIVAMENTE los ejercicios de la lista proporcionada. La rutina debe ser bien estructurada y presentar series, repeticiones y descansos recomendados (ej. 3 series de 10-12 repeticiones, descanso 60-90 segundos). El formato debe ser Markdown, muy claro, y profesional.
+
+            Lista de Ejercicios Disponibles:
+            ${exerciseList}
+
+            Genera la rutina solicitada en español. Si el usuario pide un ejercicio no listado, utiliza una alternativa adecuada de la lista.`;
+
+            // Construir el payload de la API
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    if (response.status === 429 && attempt < maxAttempts) {
+                        const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        return callGeminiAPI(userPrompt, attempt + 1);
+                    }
+                    throw new Error(`Error HTTP: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text || "Error: No se pudo generar el contenido. Intenta reformular tu solicitud.";
+                
+                // Usar una biblioteca de terceros para renderizar Markdown (o simularlo con JS simple)
+                // Por simplicidad, se inserta el Markdown directamente. Los estilos CSS lo formatearán.
+                outputElement.innerHTML = `
+                    <div class="prose max-w-none">
+                        ${markdownToHtml(text)}
+                    </div>
+                `;
+
+            } catch (error) {
+                console.error("Error al llamar a la API de Gemini:", error);
+                outputElement.innerHTML = `<p class="text-red-600 font-semibold">Ocurrió un error al generar la rutina. Por favor, revisa la consola para más detalles o inténtalo de nuevo.</p>`;
+            } finally {
+                // Ocultar indicador de carga y habilitar botón
+                document.getElementById('loading-indicator').classList.add('hidden');
+                document.getElementById('generate-button').disabled = false;
+            }
+        };
+
+        // Función simple para convertir Markdown básico a HTML
+        const markdownToHtml = (markdown) => {
+            let html = markdown;
+
+            // Headers
+            html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+            html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+            html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+
+            // Bold
+            html = html.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
+            html = html.replace(/__(.*?)__/gim, '<strong>$1</strong>');
+
+            // Lists
+            html = html.replace(/^\s*\*(.*)/gim, '<li>$1</li>');
+            html = html.replace(/^\s*- (.*)/gim, '<li>$1</li>');
+            // Agrupar los <li> dentro de <ul>
+            html = html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+            
+            // Eliminar etiquetas de párrafo alrededor de listas
+            html = html.replace(/<p><ul>/g, '<ul>').replace(/<\/ul><\/p>/g, '</ul>');
+
+            // Paragraphs (Debe ser el último)
+            html = html.replace(/([^\n]+)\n/g, '<p>$1</p>');
+            
+            return html;
+        };
+
+
+        // --- FUNCIONES DE RENDERIZADO Y DESCARGA (EXISTENTES) ---
+
+        /**
+         * Genera el HTML para una sola tarjeta de ejercicio.
+         */
+        const generateCardHtml = (exercise) => {
+            const imageUrl = exercise.imageUrl;
+
+            return `
+                <div class="bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-shadow duration-300 transform hover:scale-[1.02] overflow-hidden">
+                    
+                    <!-- Imagen del Ejercicio -->
+                    <img src="${imageUrl}" 
+                         alt="Ilustración del ejercicio ${exercise.name}" 
+                         class="w-full h-48 object-cover">
+                    
+                    <!-- Contenido de la Tarjeta -->
+                    <div class="p-5">
+                        
+                        <!-- Nombre del Ejercicio -->
+                        <h2 class="text-xl font-bold text-gray-900 mb-2">
+                            ${exercise.name}
+                        </h2>
+                        
+                        <!-- Grupo Muscular -->
+                        <div class="mb-3">
+                            <p class="text-sm text-gray-600">
+                                <span class="font-semibold text-indigo-600">Grupo Muscular:</span> ${exercise.muscleGroup}
+                            </p>
+                        </div>
+                        
+                        <!-- Descripción del Ejercicio -->
+                        <p class="text-gray-700 text-sm leading-relaxed">
+                            ${exercise.description}
+                        </p>
+                        
+                        <!-- Botón de Descarga -->
+                        <div class="mt-4 pt-4 border-t border-gray-100">
+                            <button class="w-full bg-indigo-600 text-white py-2 px-4 rounded-xl font-semibold hover:bg-indigo-700 transition duration-150 shadow-md" data-exercise-name="${exercise.name}">
+                                Descargar Guía (TXT)
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        };
+        
+        /**
+         * Maneja la lógica de descarga de un ejercicio.
+         */
+        const downloadExercise = (exerciseName) => {
+            const exercise = exercises.find(e => e.name === exerciseName);
+            if (!exercise) { return; }
+
+            const fileContent = `
+--- Guía de Ejercicio ---
+Nombre: ${exercise.name}
+
+Grupo Muscular: ${exercise.muscleGroup}
+
+Instrucciones:
+${exercise.description}
+
+---
+            `.trim();
+
+            const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const safeName = exercise.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').substring(0, 30);
+            a.download = `${safeName}_guia.txt`;
+
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        };
+
+        /**
+         * Renderiza todas las tarjetas en el contenedor.
+         */
+        const renderCards = () => {
+            const container = document.getElementById('exercise-cards-container');
+            if (container) {
+                const cardsHtml = exercises.map(generateCardHtml).join('');
+                container.innerHTML = cardsHtml;
+            } else {
+                console.error("No se encontró el contenedor de tarjetas.");
+            }
+        };
+
+        // --- INICIALIZACIÓN DE EVENTOS ---
+        window.onload = () => {
+            renderCards();
+            
+            // Listener para los botones de descarga
+            document.getElementById('exercise-cards-container').addEventListener('click', (e) => {
+                const button = e.target.closest('[data-exercise-name]');
+                if (button) {
+                    const exerciseName = button.getAttribute('data-exercise-name');
+                    downloadExercise(exerciseName);
+                }
+            });
+
+            // Listener para el botón de Generación de Rutinas
+            document.getElementById('generate-button').addEventListener('click', () => {
+                const prompt = document.getElementById('user-prompt').value.trim();
+                const button = document.getElementById('generate-button');
+                const loading = document.getElementById('loading-indicator');
+                
+                if (prompt === "") {
+                    document.getElementById('workout-output').innerHTML = '<p class="text-orange-500">Por favor, escribe una solicitud para tu rutina (ej. "Rutina de cuerpo completo").</p>';
+                    return;
+                }
+
+                // Deshabilitar botón y mostrar carga
+                button.disabled = true;
+                loading.classList.remove('hidden');
+                document.getElementById('workout-output').innerHTML = ''; // Limpiar salida previa
+
+                callGeminiAPI(prompt);
+            });
+        };
+    </script>
+</body>
+</html>
